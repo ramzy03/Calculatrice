@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paiement - EvoltVix Connect</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .payment-container {
+            max-width: 500px;
+            margin: 2rem auto;
+            background: #fff;
+            padding: 2rem;
+            border-radius: 5px;
+            text-align: center;
+        }
+        select, button {
+            width: 100%;
+            margin: 10px 0;
+            padding: 10px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo">EvoltVix Connect</div>
+    </header>
+    <main>
+        <div class="payment-container" id="step-select">
+            <h2>Acheter un ticket Wi-Fi</h2>
+            <p>Zone: <strong id="zone-name">...</strong></p>
+            <select id="tariff-select">
+                <option value="">Choisir un forfait</option>
+            </select>
+            <button onclick="goToPayment()">Payer avec CinetPay</button>
+        </div>
+
+        <div class="payment-container" id="step-payment" style="display:none;">
+            <h2>Simulation Paiement</h2>
+            <p>Montant: <strong id="pay-amount"></strong> FCFA</p>
+            <button onclick="processPayment()" style="background:green; color:white;">Valider le paiement (Simulation)</button>
+        </div>
+
+        <div class="payment-container" id="step-result" style="display:none;">
+            <h2>Paiement Réussi !</h2>
+            <p>Voici votre code Wi-Fi :</p>
+            <div style="background:#eee; padding:1rem; margin:1rem; font-size:1.5em; font-weight:bold;">
+                User: <span id="ticket-user"></span><br>
+                Pass: <span id="ticket-pass"></span>
+            </div>
+            <p>Un QR Code a été généré (simulé).</p>
+        </div>
+    </main>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const zoneCode = urlParams.get('zone'); // Using integration code or ID
+
+        let selectedTariff = null;
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!zoneCode) {
+                alert('Zone non spécifiée');
+                return;
+            }
+
+            // Fetch Zone Info & Tariffs (Public Endpoint needed)
+            const res = await fetch(`/api/public/zone/${zoneCode}`);
+            const data = await res.json();
+
+            if (res.ok) {
+                document.getElementById('zone-name').textContent = data.zone.name;
+                const select = document.getElementById('tariff-select');
+                data.tariffs.forEach(t => {
+                    const opt = document.createElement('option');
+                    opt.value = t.id;
+                    opt.textContent = `${t.name} - ${t.price} FCFA`;
+                    opt.dataset.price = t.price;
+                    select.appendChild(opt);
+                });
+            } else {
+                alert('Zone introuvable');
+            }
+        });
+
+        function goToPayment() {
+            const select = document.getElementById('tariff-select');
+            if (!select.value) return alert('Veuillez choisir un forfait');
+
+            selectedTariff = {
+                id: select.value,
+                price: select.options[select.selectedIndex].dataset.price
+            };
+
+            document.getElementById('step-select').style.display = 'none';
+            document.getElementById('step-payment').style.display = 'block';
+            document.getElementById('pay-amount').textContent = selectedTariff.price;
+        }
+
+        async function processPayment() {
+            const res = await fetch('/api/public/payment/simulate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    tariff_id: selectedTariff.id,
+                    amount: selectedTariff.price,
+                    zone_code: zoneCode
+                })
+            });
+
+            const data = await res.json();
+            if (res.ok) {
+                document.getElementById('step-payment').style.display = 'none';
+                document.getElementById('step-result').style.display = 'block';
+                document.getElementById('ticket-user').textContent = data.ticket.username;
+                document.getElementById('ticket-pass').textContent = data.ticket.password;
+            } else {
+                alert('Erreur: ' + data.error);
+            }
+        }
+    </script>
+</body>
+</html>
