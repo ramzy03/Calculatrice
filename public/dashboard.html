@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Tableau de bord - EvoltVix Connect</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .dashboard-container {
+            display: flex;
+            min-height: 100vh;
+        }
+        .sidebar {
+            width: 250px;
+            background: #333;
+            color: #fff;
+            padding: 1rem;
+        }
+        .sidebar a {
+            display: block;
+            color: #fff;
+            padding: 10px;
+            text-decoration: none;
+            margin-bottom: 5px;
+        }
+        .sidebar a:hover {
+            background: #444;
+        }
+        .content {
+            flex: 1;
+            padding: 2rem;
+        }
+        .stats-grid {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 2rem;
+        }
+        .stat-card {
+            background: #fff;
+            padding: 1rem;
+            border-radius: 5px;
+            box-shadow: 0 0 5px rgba(0,0,0,0.1);
+            flex: 1;
+            text-align: center;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: #fff;
+            padding: 2rem;
+            border-radius: 5px;
+            width: 400px;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <h2>EvoltVix</h2>
+            <nav>
+                <a href="#" id="menu-home">Accueil</a>
+                <a href="#" id="menu-zones">Mes Wi-Fi zones</a>
+                <a href="#" id="menu-tariffs">Tarifs</a>
+                <a href="#" id="menu-tickets">Mes tickets</a>
+                <a href="#" id="menu-finance">Ma comptabilité</a>
+                <a href="#" id="menu-logout">Déconnexion</a>
+            </nav>
+        </aside>
+        <main class="content">
+            <div id="view-home">
+                <h1>Bienvenue, <span id="user-email">...</span></h1>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <h3>Solde</h3>
+                        <p id="stat-balance">0 FCFA</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Ventes (Total)</h3>
+                        <p id="stat-sales-total">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-zones" style="display:none;">
+                <h2>Mes Wi-Fi Zones</h2>
+                <button onclick="showAddZoneModal()">Ajouter une zone</button>
+                <table id="zones-table" border="1" cellpadding="10" cellspacing="0" width="100%" style="margin-top: 1rem; background: white;">
+                    <thead>
+                        <tr>
+                            <th>Nom</th>
+                            <th>Description</th>
+                            <th>Contact</th>
+                            <th>Code Intégration</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Rows -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="view-tariffs" style="display:none;">
+                <h2>Tarifs</h2>
+                <button onclick="showAddTariffModal()">Ajouter un tarif</button>
+                <table id="tariffs-table" border="1" cellpadding="10" cellspacing="0" width="100%" style="margin-top: 1rem; background: white;">
+                    <thead>
+                        <tr>
+                            <th>Zone</th>
+                            <th>Nom</th>
+                            <th>Durée</th>
+                            <th>Prix</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div id="view-tickets" style="display:none;">
+                <h2>Tickets</h2>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <h3>Total Tickets</h3>
+                        <p id="tickets-total">0</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Vendus</h3>
+                        <p id="tickets-sold">0</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Disponibles</h3>
+                        <p id="tickets-available">0</p>
+                    </div>
+                </div>
+                <button onclick="showImportTicketModal()">Importer CSV</button>
+            </div>
+
+            <!-- Other views placeholders -->
+        </main>
+    </div>
+
+    <!-- Add Zone Modal -->
+    <div id="addZoneModal" class="modal">
+        <div class="modal-content">
+            <h3>Ajouter une zone Wi-Fi</h3>
+            <form id="addZoneForm">
+                <input type="text" id="zone-name" placeholder="Nom de la zone" required>
+                <textarea id="zone-desc" placeholder="Description" style="width:100%; margin:10px 0;"></textarea>
+                <input type="text" id="zone-ip" placeholder="IP / DNS / VPN">
+                <input type="text" id="zone-contact" placeholder="Contact">
+                <input type="text" id="zone-location" placeholder="Localisation">
+                <button type="submit">Enregistrer</button>
+                <button type="button" onclick="closeAddZoneModal()">Annuler</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Tariff Modal -->
+    <div id="addTariffModal" class="modal">
+        <div class="modal-content">
+            <h3>Ajouter un tarif</h3>
+            <form id="addTariffForm">
+                <select id="tariff-zone-select" required></select>
+                <input type="text" id="tariff-name" placeholder="Nom (ex: 1 Heure)" required>
+                <input type="text" id="tariff-duration" placeholder="Durée (ex: 1h)" required>
+                <input type="number" id="tariff-price" placeholder="Prix (FCFA)" required>
+                <button type="submit">Créer</button>
+                <button type="button" onclick="closeAddTariffModal()">Annuler</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Import Ticket Modal -->
+    <div id="importTicketModal" class="modal">
+        <div class="modal-content">
+            <h3>Importer des tickets (CSV)</h3>
+            <form id="importTicketForm">
+                <select id="import-zone-select" required onchange="loadTariffsForImport()"></select>
+                <select id="import-tariff-select" required></select>
+                <input type="file" id="import-file" accept=".csv" required>
+                <button type="submit">Importer</button>
+                <button type="button" onclick="closeImportTicketModal()">Annuler</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/dashboard.js"></script>
+</body>
+</html>
